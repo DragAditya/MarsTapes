@@ -95,7 +95,10 @@ itself comes from Netlify.
 
 ### 2. Render (API)
 
-1. **New → Blueprint**, pick this repo. Render reads `render.yaml`.
+[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/DragAditya/MarsTapes)
+
+1. Click the button above, or go to **New → Blueprint** and pick this repo. Either way Render reads
+   `render.yaml`. If the repo is private, Render asks you to install its GitHub App on it first.
 2. Fill in what it asks for:
    - `DATABASE_URL` and `MIGRATION_DATABASE_URL` from Neon;
    - `APP_ORIGIN`: your Netlify address, e.g. `https://marstapes.netlify.app`;

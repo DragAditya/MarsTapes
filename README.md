@@ -1,5 +1,7 @@
 # MarsTapes · Pro Receipt
 
+[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/DragAditya/MarsTapes)
+
 Receipt maker for Mars Enterprise. Fill in the customer and the line items, and it works out the
 totals and the amount in words. You can then print the receipt, save it as a PDF or image, or share it
 on WhatsApp.
