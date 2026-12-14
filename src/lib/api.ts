@@ -48,6 +48,23 @@ export interface Summary {
   byMethod: { method: PaymentMethod; total: number; count: number }[];
 }
 
+export interface BackupDestinationStatus {
+  id: 's3' | 'gdrive';
+  label: string;
+  lastSuccessAt: string | null;
+  lastAttemptAt: string | null;
+  lastAttemptOk: boolean | null;
+  lastError: string | null;
+}
+
+export interface BackupStatus {
+  enabled: boolean;
+  pendingChanges: boolean;
+  running: boolean;
+  everyHours: number;
+  destinations: BackupDestinationStatus[];
+}
+
 export class ApiError extends Error {
   status: number;
   code?: string;
@@ -119,6 +136,9 @@ export const api = {
     call<{ receipt: ServerReceipt; payment: Payment }>('POST', `/payments/${encodeURIComponent(paymentId)}/void`, { reason }),
 
   summary: () => call<Summary>('GET', '/summary'),
+
+  backupStatus: () => call<BackupStatus>('GET', '/backups'),
+  runBackup: () => call<{ status: BackupStatus; results: { destination: string; ok: boolean; error?: string }[] }>('POST', '/backups/run'),
 };
 
 /** Fingerprint of the fields the server stores, used to spot unsynced changes. */

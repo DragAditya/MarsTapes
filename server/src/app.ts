@@ -8,6 +8,8 @@ import { config } from './config.js';
 import { pool } from './db.js';
 import { authRouter } from './routes/auth.js';
 import { receiptsRouter } from './routes/receipts.js';
+import { backupsRouter } from './routes/backups.js';
+import { markDirty } from './backup/service.js';
 import { csrfGuard, errorHandler, forceHttps, requireAuth } from './middleware.js';
 
 export function createApp() {
@@ -62,7 +64,15 @@ export function createApp() {
     catch { res.status(503).json({ ok: false }); }
   });
   api.use('/auth', authRouter);
+  // Any successful change to receipts/payments schedules an off-site backup.
+  api.use((req, res, next) => {
+    if (req.method !== 'GET' && req.method !== 'HEAD' && !req.path.startsWith('/auth') && !req.path.startsWith('/backups')) {
+      res.on('finish', () => { if (res.statusCode < 400) markDirty(); });
+    }
+    next();
+  });
   api.use(requireAuth, receiptsRouter);
+  api.use(requireAuth, backupsRouter);
   api.use((_req, res) => { res.status(404).json({ error: 'Not found.' }); });
   api.use(errorHandler);
 

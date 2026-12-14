@@ -31,3 +31,8 @@ GRANT SELECT, INSERT ON payments TO :"app_role";
 GRANT UPDATE (voided_at, void_reason) ON payments TO :"app_role";
 
 GRANT SELECT ON schema_migrations TO :"app_role";
+
+-- Backup status log (002_backups.sql)
+-- DELETE only so old log rows (90+ days) can be pruned. Backups themselves live off-site.
+GRANT SELECT, INSERT, UPDATE, DELETE ON backup_runs TO :"app_role";
+GRANT USAGE ON SEQUENCE backup_runs_id_seq TO :"app_role";

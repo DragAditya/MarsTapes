@@ -8,6 +8,7 @@ import {
 import type { SettingsTab, GeneralSettings, CompanyProfile, ReceiptNumberConfig, GoogleDriveSettings } from '@/types';
 import { useRef, useState } from 'react';
 import { AccountSection } from '@/components/AccountSection';
+import { BackupStatusCard } from '@/components/BackupStatusCard';
 
 const TABS: { id: SettingsTab; label: string; icon: React.ReactNode; desc: string }[] = [
   { id: 'general', label: 'General', icon: <Settings className="w-4 h-4" />, desc: 'Basic preferences & behavior' },
@@ -605,6 +606,8 @@ function BackupSettingsPanel({ onExport, onImport, fileInputRef, handleImport }:
         <h3 className="text-sm font-semibold text-gray-900 mb-1">Data & Backup</h3>
         <p className="text-xs text-gray-500">Export, import &amp; manage your receipt data.</p>
       </div>
+
+      <BackupStatusCard />
 
       <div className="grid grid-cols-2 gap-3">
         <button

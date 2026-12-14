@@ -14,9 +14,13 @@
     "create-owner": "tsx --env-file-if-exists=.env scripts/create-owner.ts",
     "reset-password": "tsx --env-file-if-exists=.env scripts/create-owner.ts --reset",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "test": "tsx --test test/*.test.ts"
+    "test": "tsx --test --test-concurrency=1 test/*.test.ts",
+    "backup": "tsx --env-file-if-exists=.env scripts/backup-now.ts",
+    "restore": "tsx --env-file-if-exists=.env scripts/restore.ts",
+    "google-auth": "tsx --env-file-if-exists=.env scripts/google-auth.ts"
   },
   "dependencies": {
+    "aws4fetch": "^1.0.20",
     "cookie-parser": "^1.4.7",
     "express": "^5.3.0",
     "express-rate-limit": "^8.7.6",
