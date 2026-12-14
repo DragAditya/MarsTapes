@@ -7,6 +7,7 @@ import {
 } from 'lucide-react';
 import type { SettingsTab, GeneralSettings, CompanyProfile, ReceiptNumberConfig, GoogleDriveSettings } from '@/types';
 import { useRef, useState } from 'react';
+import { AccountSection } from '@/components/AccountSection';
 
 const TABS: { id: SettingsTab; label: string; icon: React.ReactNode; desc: string }[] = [
   { id: 'general', label: 'General', icon: <Settings className="w-4 h-4" />, desc: 'Basic preferences & behavior' },
@@ -686,6 +687,8 @@ function SecuritySettingsPanel() {
         <h3 className="text-sm font-semibold text-gray-900 mb-1">Security</h3>
         <p className="text-xs text-gray-500">PIN lock &amp; security options for your receipts.</p>
       </div>
+
+      <AccountSection />
 
       <Toggle label="Enable PIN Lock" desc="Require PIN to access the app"
         checked={security.pinEnabled} onChange={v => {

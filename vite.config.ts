@@ -9,6 +9,10 @@ export default defineConfig({
   plugins: [inspectAttr(), react()],
   server: {
     port: 3000,
+    // Dev only: forward API calls to the local server so it stays same-origin.
+    proxy: {
+      '/api': { target: 'http://localhost:4000', changeOrigin: false },
+    },
   },
   resolve: {
     alias: {

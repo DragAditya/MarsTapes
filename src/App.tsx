@@ -8,6 +8,9 @@ import { GradientCanvas } from '@/components/GradientCanvas';
 import { SettingsDrawer } from '@/components/SettingsDrawer';
 import { ToastContainer } from '@/components/ui/custom/ToastContainer';
 import { PinLock } from '@/components/PinLock';
+import { LoginScreen } from '@/components/LoginScreen';
+import { PaymentsPanel } from '@/components/PaymentsPanel';
+import { ServerProvider, useServer } from '@/store/ServerContext';
 import { FileText, Eye } from 'lucide-react';
 import html2canvas from 'html2canvas';
 import jsPDF from 'jspdf';
@@ -16,6 +19,8 @@ import './App.css';
 function AppContent() {
   const { state, dispatch } = useApp();
   const { isMobile, currentReceipt } = state;
+  const server = useServer();
+  const needsLogin = server.enabled && server.authStatus !== 'signed_in' && server.authStatus !== 'offline';
   const captureRef = useRef<HTMLDivElement>(null);
 
   const handleDownloadPDF = useCallback(() => {
@@ -92,7 +97,8 @@ function AppContent() {
 
   return (
     <>
-      {state.pinLocked && <PinLock />}
+      {needsLogin && <LoginScreen />}
+      {state.pinLocked && !needsLogin && <PinLock />}
 
       <div className="min-h-screen bg-[#F8F9FA]">
         <Header />
@@ -125,6 +131,7 @@ function DesktopLayout({ captureRef }: DesktopLayoutProps) {
     <div className="grid grid-cols-[55%_45%] h-[calc(100vh-64px)]">
       <div className="overflow-y-auto p-6 lg:p-8">
         <ReceiptForm />
+        <PaymentsPanel />
         <div className="max-w-3xl mx-auto">
           <SavedReceipts />
         </div>
@@ -180,6 +187,7 @@ function MobileLayout({ captureRef, dispatch }: MobileLayoutProps) {
         {mobileTab === 'form' ? (
           <div className="p-4">
             <ReceiptForm />
+            <PaymentsPanel />
             <SavedReceipts />
           </div>
         ) : (
@@ -195,7 +203,9 @@ function MobileLayout({ captureRef, dispatch }: MobileLayoutProps) {
 export default function App() {
   return (
     <AppProvider>
-      <AppContent />
+      <ServerProvider>
+        <AppContent />
+      </ServerProvider>
     </AppProvider>
   );
 }

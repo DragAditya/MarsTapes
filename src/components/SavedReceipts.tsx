@@ -1,11 +1,16 @@
 import { useApp } from '@/store/AppContext';
 import { Receipt, RefreshCw, ChevronLeft, ChevronRight } from 'lucide-react';
 import { useRef } from 'react';
+import { useServer } from '@/store/ServerContext';
 
 export function SavedReceipts() {
   const { state, dispatch } = useApp();
   const { receipts, settings } = state;
   const scrollRef = useRef<HTMLDivElement>(null);
+  const server = useServer();
+  const online = server.enabled && server.authStatus === 'signed_in';
+  const symbol = settings.general.currencySymbol;
+  const money = (n: number) => `${symbol}${n.toLocaleString('en-IN', { maximumFractionDigits: 2 })}`;
 
   const handleLoad = (id: string) => {
     dispatch({ type: 'LOAD_RECEIPT', payload: id });
@@ -24,7 +29,7 @@ export function SavedReceipts() {
       <div className="flex items-center justify-between mb-3">
         <div className="flex items-center gap-2">
           <Receipt className="w-4 h-4" style={{ color: settings.general.primaryColor }} />
-          <h3 className="text-sm font-semibold text-gray-900">Saved Receipts (Auto-saved to Drive)</h3>
+          <h3 className="text-sm font-semibold text-gray-900">Saved Receipts</h3>
         </div>
         <button
           onClick={() => dispatch({ type: 'ADD_TOAST', payload: { message: 'Receipts refreshed', type: 'success' } })}
@@ -65,6 +70,13 @@ export function SavedReceipts() {
             >
               <Receipt className="w-4 h-4 shrink-0" style={{ color: settings.general.primaryColor }} />
               <span className="text-xs font-mono font-medium text-gray-700 group-hover:text-gray-900">{receipt.receiptNo}</span>
+              {online && server.payments[receipt.id] && (
+                server.payments[receipt.id].status === 'paid'
+                  ? <span className="text-[11px] font-medium text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded">Paid</span>
+                  : <span className="text-[11px] font-medium text-amber-700 bg-amber-50 px-1.5 py-0.5 rounded tabular-nums">
+                      Due {money(server.payments[receipt.id].balance)}
+                    </span>
+              )}
             </button>
           ))}
 
@@ -83,11 +95,45 @@ export function SavedReceipts() {
         )}
       </div>
 
-      <p className="text-xs text-gray-400 mt-3 flex items-center gap-1.5">
-        Receipts are automatically saved to Google Drive and backed up locally.
-        <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 inline-block" />
-        <span className="text-emerald-600">All changes saved</span>
-      </p>
+      {online && server.summary && server.summary.receipts > 0 && (
+        <p className="text-xs text-gray-600 mt-3 tabular-nums">
+          Billed {money(server.summary.billed)} · Received {money(server.summary.received)} ·{' '}
+          <span className="font-medium text-gray-900">Outstanding {money(server.summary.outstanding)}</span>
+          {server.summary.receiptsWithBalance > 0 && ` on ${server.summary.receiptsWithBalance} receipt${server.summary.receiptsWithBalance === 1 ? '' : 's'}`}
+        </p>
+      )}
+      <SyncLine />
     </div>
+  );
+}
+
+/** Honest save status: says where receipts actually live right now. */
+function SyncLine() {
+  const server = useServer();
+  if (!server.enabled) {
+    return <p className="text-xs text-gray-400 mt-3">Saved in this browser only. Use Settings → Data &amp; Backup to export a copy.</p>;
+  }
+  if (server.authStatus !== 'signed_in') {
+    return (
+      <p className="text-xs text-gray-400 mt-3 flex items-center gap-1.5">
+        <span className="w-1.5 h-1.5 rounded-full bg-gray-400 inline-block" />
+        Working offline. Saved on this device only.
+        <button onClick={server.retryConnection} className="underline hover:text-gray-600">Connect</button>
+      </p>
+    );
+  }
+  if (server.syncStatus === 'error') {
+    return (
+      <p className="text-xs text-gray-500 mt-3 flex items-center gap-1.5">
+        <span className="w-1.5 h-1.5 rounded-full bg-amber-500 inline-block" />
+        Not synced yet: {server.syncError} Retrying automatically.
+      </p>
+    );
+  }
+  return (
+    <p className="text-xs text-gray-400 mt-3 flex items-center gap-1.5">
+      <span className={`w-1.5 h-1.5 rounded-full inline-block ${server.syncStatus === 'syncing' ? 'bg-amber-500' : 'bg-emerald-500'}`} />
+      {server.syncStatus === 'syncing' ? 'Saving to server…' : <span className="text-emerald-600">Saved to server</span>}
+    </p>
   );
 }
