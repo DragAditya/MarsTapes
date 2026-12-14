@@ -148,11 +148,6 @@ export const DEFAULT_GENERAL_SETTINGS: GeneralSettings = {
   defaultRate: 0,
 };
 
-export const DEFAULT_SECURITY_SETTINGS: SecuritySettings = {
-  pinEnabled: false,
-  pin: null,
-};
-
 export const DEFAULT_GOOGLE_DRIVE_SETTINGS: GoogleDriveSettings = {
   connected: false,
   email: null,
@@ -160,4 +155,4 @@ export const DEFAULT_GOOGLE_DRIVE_SETTINGS: GoogleDriveSettings = {
   lastSynced: null,
 };
 
-import type { CompanyProfile, ReceiptNumberConfig, GeneralSettings, SecuritySettings, GoogleDriveSettings } from '@/types';
+import type { CompanyProfile, ReceiptNumberConfig, GeneralSettings, GoogleDriveSettings } from '@/types';

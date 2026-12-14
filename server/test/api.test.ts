@@ -282,3 +282,28 @@ test('per-IP login rate limit kicks in', async () => {
   for (let i = 0; i < 11; i++) last = (await c.login('nobody@example.com', 'x')).status;
   assert.equal(last, 429);
 });
+
+test('sessions last a year and slide forward when the device is used', async () => {
+  const c = new Client('10.0.4.1');
+  const login = await c.login();
+  const days = (cookie: string | null) => (new Date(/expires=([^;]+)/i.exec(cookie!)![1]).getTime() - Date.now()) / 86_400_000;
+  assert.ok(days(login.setCookie) > 364, 'login cookie lasts about a year');
+
+  // Pretend this device was last used 200 days ago and the session ends in 165 days.
+  const token = c.cookie.split('=')[1];
+  const { createHash } = await import('node:crypto');
+  const hash = createHash('sha256').update(token).digest('hex');
+  await owner.query(
+    "UPDATE sessions SET last_seen_at = now() - interval '200 days', expires_at = now() + interval '165 days' WHERE token_hash = $1",
+    [hash],
+  );
+  const r = await c.req('GET', '/api/receipts');
+  assert.equal(r.status, 200, 'still signed in');
+  assert.ok(days(r.setCookie) > 364, 'cookie renewed for another year');
+  const row = (await owner.query('SELECT expires_at FROM sessions WHERE token_hash = $1', [hash])).rows[0];
+  assert.ok((new Date(row.expires_at).getTime() - Date.now()) / 86_400_000 > 364, 'server-side expiry renewed too');
+
+  // Unused for longer than the idle limit → signed out.
+  await owner.query("UPDATE sessions SET last_seen_at = now() - interval '400 days' WHERE token_hash = $1", [hash]);
+  assert.equal((await c.req('GET', '/api/receipts')).status, 401);
+});

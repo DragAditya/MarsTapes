@@ -10,8 +10,10 @@ const schema = z.object({
   TRUST_PROXY: z.coerce.number().int().min(0).max(5).default(0),
   // Folder with the built frontend (vite build output). Optional.
   STATIC_DIR: z.string().optional(),
-  SESSION_DAYS: z.coerce.number().int().min(1).max(90).default(30),
-  SESSION_IDLE_DAYS: z.coerce.number().int().min(1).max(30).default(7),
+  // Sign in once per device: the session lasts a year and the year restarts
+  // every day it's used. Lower these if more people get access.
+  SESSION_DAYS: z.coerce.number().int().min(1).max(400).default(365),
+  SESSION_IDLE_DAYS: z.coerce.number().int().min(1).max(400).default(365),
 
   // ─── Off-site backups (all optional; each destination works on its own) ───
   // 32 random bytes, base64. Generate: openssl rand -base64 32

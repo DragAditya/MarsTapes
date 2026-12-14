@@ -36,7 +36,7 @@ export function clearSessionCookie(res: Response) {
   res.clearCookie(COOKIE_NAME, { httpOnly: true, secure: config.isProd, sameSite: 'strict', path: '/' });
 }
 
-export interface SessionUser { userId: string; email: string; sessionId: string }
+export interface SessionUser { userId: string; email: string; sessionId: string; renewedUntil?: Date }
 
 /** Looks up a session token. Enforces absolute and idle expiry, and touches last_seen. */
 export async function resolveSession(token: string): Promise<SessionUser | null> {
@@ -54,9 +54,12 @@ export async function resolveSession(token: string): Promise<SessionUser | null>
     await pool.query('DELETE FROM sessions WHERE id = $1', [row.id]);
     return null;
   }
-  // Only write last_seen at most once a minute.
-  if (Date.now() - new Date(row.last_seen_at).getTime() > 60_000) {
-    await pool.query('UPDATE sessions SET last_seen_at = now() WHERE id = $1', [row.id]);
+  // Sliding expiry: at most once a day, push the end date forward again, so a
+  // device that's used regularly never has to sign in again.
+  if (Date.now() - new Date(row.last_seen_at).getTime() > 86_400_000) {
+    const renewedUntil = new Date(Date.now() + config.SESSION_DAYS * 86_400_000);
+    await pool.query('UPDATE sessions SET last_seen_at = now(), expires_at = $2 WHERE id = $1', [row.id, renewedUntil]);
+    return { userId: row.user_id, email: row.email, sessionId: row.id, renewedUntil };
   }
   return { userId: row.user_id, email: row.email, sessionId: row.id };
 }

@@ -57,11 +57,6 @@ export interface GeneralSettings {
   defaultRate: number;
 }
 
-export interface SecuritySettings {
-  pinEnabled: boolean;
-  pin: string | null;
-}
-
 export interface GoogleDriveSettings {
   connected: boolean;
   email: string | null;
@@ -73,7 +68,6 @@ export interface AppSettings {
   general: GeneralSettings;
   company: CompanyProfile;
   receiptNumber: ReceiptNumberConfig;
-  security: SecuritySettings;
   googleDrive: GoogleDriveSettings;
 }
 

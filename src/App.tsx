@@ -7,7 +7,6 @@ import { SavedReceipts } from '@/components/SavedReceipts';
 import { GradientCanvas } from '@/components/GradientCanvas';
 import { SettingsDrawer } from '@/components/SettingsDrawer';
 import { ToastContainer } from '@/components/ui/custom/ToastContainer';
-import { PinLock } from '@/components/PinLock';
 import { LoginScreen } from '@/components/LoginScreen';
 import { PaymentsPanel } from '@/components/PaymentsPanel';
 import { ServerProvider, useServer } from '@/store/ServerContext';
@@ -100,7 +99,6 @@ function AppContent() {
   return (
     <>
       {needsLogin && <LoginScreen />}
-      {state.pinLocked && !needsLogin && <PinLock />}
 
       <div className="min-h-screen bg-[#F8F9FA]">
         <Header />

@@ -8,7 +8,6 @@ import type {
   ReceiptNumberConfig,
   CompanyProfile,
   GeneralSettings,
-  SecuritySettings,
   GoogleDriveSettings,
 } from '@/types';
 import {
@@ -20,7 +19,6 @@ import {
   DEFAULT_COMPANY,
   DEFAULT_RECEIPT_NUMBER,
   DEFAULT_GENERAL_SETTINGS,
-  DEFAULT_SECURITY_SETTINGS,
   DEFAULT_GOOGLE_DRIVE_SETTINGS,
 } from '@/lib/utils';
 
@@ -35,8 +33,6 @@ interface AppState {
   toasts: Toast[];
   isMobile: boolean;
   mobileTab: 'form' | 'preview';
-  pinLocked: boolean;
-  pinAttempts: number;
 }
 
 const now = new Date();
@@ -71,7 +67,6 @@ function getInitialState(): AppState {
     general: { ...DEFAULT_GENERAL_SETTINGS },
     company: { ...DEFAULT_COMPANY },
     receiptNumber: { ...DEFAULT_RECEIPT_NUMBER },
-    security: { ...DEFAULT_SECURITY_SETTINGS },
     googleDrive: { ...DEFAULT_GOOGLE_DRIVE_SETTINGS },
   };
 
@@ -82,7 +77,6 @@ function getInitialState(): AppState {
         general: { ...DEFAULT_GENERAL_SETTINGS, ...parsed.general },
         company: { ...DEFAULT_COMPANY, ...parsed.company },
         receiptNumber: { ...DEFAULT_RECEIPT_NUMBER, ...parsed.receiptNumber },
-        security: { ...DEFAULT_SECURITY_SETTINGS, ...parsed.security },
         googleDrive: { ...DEFAULT_GOOGLE_DRIVE_SETTINGS, ...parsed.googleDrive },
       };
     } catch { /* ignore */ }
@@ -113,9 +107,6 @@ function getInitialState(): AppState {
     toasts: [],
     isMobile: window.innerWidth < 768,
     mobileTab: 'form',
-    // BUG FIX: only lock if pin is actually set
-    pinLocked: settings.security.pinEnabled && !!settings.security.pin,
-    pinAttempts: 0,
   };
 }
 
@@ -136,14 +127,12 @@ type Action =
   | { type: 'UPDATE_SETTINGS_GENERAL'; payload: Partial<GeneralSettings> }
   | { type: 'UPDATE_SETTINGS_COMPANY'; payload: Partial<CompanyProfile> }
   | { type: 'UPDATE_SETTINGS_NUMBERING'; payload: Partial<ReceiptNumberConfig> }
-  | { type: 'UPDATE_SETTINGS_SECURITY'; payload: Partial<SecuritySettings> }
   | { type: 'UPDATE_SETTINGS_DRIVE'; payload: Partial<GoogleDriveSettings> }
   | { type: 'RESET_ALL_SETTINGS' }
   | { type: 'ADD_TOAST'; payload: Omit<Toast, 'id'> }
   | { type: 'REMOVE_TOAST'; payload: string }
   | { type: 'SET_MOBILE'; payload: boolean }
   | { type: 'SET_MOBILE_TAB'; payload: 'form' | 'preview' }
-  | { type: 'SET_PIN_LOCKED'; payload: boolean }
   | { type: 'IMPORT_RECEIPTS'; payload: Receipt[] }
   | { type: 'IMPORT_SETTINGS'; payload: AppSettings };
 
@@ -260,9 +249,6 @@ function appReducer(state: AppState, action: Action): AppState {
     case 'UPDATE_SETTINGS_NUMBERING':
       return { ...state, settings: { ...state.settings, receiptNumber: { ...state.settings.receiptNumber, ...action.payload } } };
 
-    case 'UPDATE_SETTINGS_SECURITY':
-      return { ...state, settings: { ...state.settings, security: { ...state.settings.security, ...action.payload } } };
-
     case 'UPDATE_SETTINGS_DRIVE':
       return { ...state, settings: { ...state.settings, googleDrive: { ...state.settings.googleDrive, ...action.payload } } };
 
@@ -273,7 +259,6 @@ function appReducer(state: AppState, action: Action): AppState {
           general: { ...DEFAULT_GENERAL_SETTINGS },
           company: { ...DEFAULT_COMPANY },
           receiptNumber: { ...DEFAULT_RECEIPT_NUMBER },
-          security: { ...DEFAULT_SECURITY_SETTINGS },
           googleDrive: { ...DEFAULT_GOOGLE_DRIVE_SETTINGS },
         },
       };
@@ -292,14 +277,15 @@ function appReducer(state: AppState, action: Action): AppState {
     case 'SET_MOBILE_TAB':
       return { ...state, mobileTab: action.payload };
 
-    case 'SET_PIN_LOCKED':
-      return { ...state, pinLocked: action.payload, pinAttempts: action.payload ? state.pinAttempts : 0 };
-
     case 'IMPORT_RECEIPTS':
       return { ...state, receipts: action.payload };
 
-    case 'IMPORT_SETTINGS':
-      return { ...state, settings: action.payload };
+    case 'IMPORT_SETTINGS': {
+      // Old backup files may still carry the removed PIN lock; never keep it.
+      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+      const { security: _old, ...rest } = action.payload as AppSettings & { security?: unknown };
+      return { ...state, settings: rest };
+    }
 
     default:
       return state;

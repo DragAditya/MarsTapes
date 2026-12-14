@@ -3,12 +3,13 @@ import { AnimatePresence, motion } from 'framer-motion';
 import {
   X, Settings, Building2, FileText, Hash, Cloud, Database,
   Shield, Info, Sliders, Palette, Globe, Calendar,
-  Trash2, Download, Upload, Lock, Smartphone, CheckCircle, Receipt
+  Trash2, Download, Upload, CheckCircle, Receipt
 } from 'lucide-react';
 import type { SettingsTab, GeneralSettings, CompanyProfile, ReceiptNumberConfig, GoogleDriveSettings } from '@/types';
-import { useRef, useState } from 'react';
+import { useRef } from 'react';
 import { AccountSection } from '@/components/AccountSection';
 import { BackupStatusCard } from '@/components/BackupStatusCard';
+import { BACKEND_ENABLED } from '@/lib/api';
 
 const TABS: { id: SettingsTab; label: string; icon: React.ReactNode; desc: string }[] = [
   { id: 'general', label: 'General', icon: <Settings className="w-4 h-4" />, desc: 'Basic preferences & behavior' },
@@ -17,7 +18,9 @@ const TABS: { id: SettingsTab; label: string; icon: React.ReactNode; desc: strin
   { id: 'numbering', label: 'Numbering', icon: <Hash className="w-4 h-4" />, desc: 'Receipt number configuration' },
   { id: 'drive', label: 'Google Drive', icon: <Cloud className="w-4 h-4" />, desc: 'Drive connection & backup' },
   { id: 'backup', label: 'Data & Backup', icon: <Database className="w-4 h-4" />, desc: 'Export, import & local backup' },
-  { id: 'security', label: 'Security', icon: <Shield className="w-4 h-4" />, desc: 'PIN lock & security options' },
+  ...(BACKEND_ENABLED
+    ? [{ id: 'security' as const, label: 'Account', icon: <Shield className="w-4 h-4" />, desc: 'Server sign-in' }]
+    : []),
   { id: 'about', label: 'About', icon: <Info className="w-4 h-4" />, desc: 'App information & version' },
 ];
 
@@ -656,95 +659,16 @@ function BackupSettingsPanel({ onExport, onImport, fileInputRef, handleImport }:
   );
 }
 
-// ─── Security ───
+// ─── Account ───
 
 function SecuritySettingsPanel() {
-  const { state, dispatch } = useApp();
-  const { security } = state.settings;
-  const [pin, setPin] = useState('');
-  const [confirmPin, setConfirmPin] = useState('');
-
-  const handleSetPin = () => {
-    if (pin.length < 4) {
-      dispatch({ type: 'ADD_TOAST', payload: { message: 'PIN must be at least 4 digits', type: 'error' } });
-      return;
-    }
-    if (pin !== confirmPin) {
-      dispatch({ type: 'ADD_TOAST', payload: { message: 'PINs do not match', type: 'error' } });
-      return;
-    }
-    dispatch({ type: 'UPDATE_SETTINGS_SECURITY', payload: { pin, pinEnabled: true } });
-    dispatch({ type: 'ADD_TOAST', payload: { message: 'PIN lock enabled', type: 'success' } });
-    setPin('');
-    setConfirmPin('');
-  };
-
-  const handleDisablePin = () => {
-    dispatch({ type: 'UPDATE_SETTINGS_SECURITY', payload: { pinEnabled: false, pin: null } });
-    dispatch({ type: 'ADD_TOAST', payload: { message: 'PIN lock disabled', type: 'info' } });
-  };
-
   return (
     <div className="space-y-5">
       <div>
-        <h3 className="text-sm font-semibold text-gray-900 mb-1">Security</h3>
-        <p className="text-xs text-gray-500">PIN lock &amp; security options for your receipts.</p>
+        <h3 className="text-sm font-semibold text-gray-900 mb-1">Account</h3>
+        <p className="text-xs text-gray-500">Your sign-in for the receipts server. You stay signed in on this device for a year.</p>
       </div>
-
       <AccountSection />
-
-      <Toggle label="Enable PIN Lock" desc="Require PIN to access the app"
-        checked={security.pinEnabled} onChange={v => {
-          if (!v) handleDisablePin();
-        }} />
-
-      {security.pinEnabled && (
-        <div className="p-4 border border-gray-200 rounded-xl space-y-3">
-          <div className="flex items-center gap-2">
-            <Lock className="w-4 h-4 text-gray-500" />
-            <span className="text-sm font-medium text-gray-800">Set PIN</span>
-          </div>
-          <input
-            type="password"
-            inputMode="numeric"
-            pattern="[0-9]*"
-            maxLength={6}
-            placeholder="Enter PIN (4-6 digits)"
-            value={pin}
-            onChange={e => setPin(e.target.value.replace(/\D/g, ''))}
-            className="w-full h-10 px-3 border border-gray-200 rounded-lg text-sm text-gray-700 tracking-[0.3em] text-center focus:outline-none focus:ring-2 focus:ring-offset-0"
-            style={{ ['--tw-ring-color' as string]: state.settings.general.primaryColor + '40' }}
-          />
-          <input
-            type="password"
-            inputMode="numeric"
-            pattern="[0-9]*"
-            maxLength={6}
-            placeholder="Confirm PIN"
-            value={confirmPin}
-            onChange={e => setConfirmPin(e.target.value.replace(/\D/g, ''))}
-            className="w-full h-10 px-3 border border-gray-200 rounded-lg text-sm text-gray-700 tracking-[0.3em] text-center focus:outline-none focus:ring-2 focus:ring-offset-0"
-            style={{ ['--tw-ring-color' as string]: state.settings.general.primaryColor + '40' }}
-          />
-          <button
-            onClick={handleSetPin}
-            className="w-full h-9 text-sm font-medium text-white rounded-lg transition-opacity hover:opacity-90"
-            style={{ backgroundColor: state.settings.general.primaryColor }}
-          >
-            Set PIN
-          </button>
-        </div>
-      )}
-
-      <div className="pt-4 border-t border-gray-100">
-        <div className="flex items-center gap-2">
-          <Smartphone className="w-4 h-4 text-gray-500" />
-          <span className="text-sm font-medium text-gray-800">Device Security</span>
-        </div>
-        <p className="text-xs text-gray-500 mt-1">
-          Your data is stored locally on this device. No data is sent to any server.
-        </p>
-      </div>
     </div>
   );
 }

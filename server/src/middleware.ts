@@ -1,7 +1,7 @@
 import type { Request, Response, NextFunction, RequestHandler } from 'express';
 import { ZodError } from 'zod';
 import { config } from './config.js';
-import { COOKIE_NAME, resolveSession, type SessionUser } from './lib/sessions.js';
+import { COOKIE_NAME, resolveSession, setSessionCookie, type SessionUser } from './lib/sessions.js';
 import { log } from './lib/log.js';
 
 declare module 'express-serve-static-core' {
@@ -25,6 +25,8 @@ export const requireAuth: RequestHandler = (req, res, next) => {
   resolveSession(token).then(user => {
     if (!user) { res.status(401).json({ error: 'Your session has ended. Please sign in again.' }); return; }
     req.user = user;
+    // Keep the browser's cookie in step with the renewed session.
+    if (user.renewedUntil) setSessionCookie(res, token, user.renewedUntil);
     next();
   }).catch(next);
 };

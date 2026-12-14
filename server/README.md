@@ -240,8 +240,9 @@ All routes are under `/api`. Anything that changes data needs the header `X-Requ
 
 - **Passwords:** scrypt (Node's built-in), random salt, at least 10 characters.
 - **Sessions:** a random 256-bit token in an `HttpOnly`, `SameSite=Strict` cookie (`Secure` with the
-  `__Host-` prefix in production). Only its hash is stored. Sessions expire after 30 days, or after
-  7 days of not being used. Changing the password ends every session.
+  `__Host-` prefix in production). Only its hash is stored. You sign in once per device: the session
+  lasts 365 days and restarts its year each day it's used (`SESSION_DAYS`, `SESSION_IDLE_DAYS`).
+  Changing the password or signing out ends it straight away.
 - **Brute force:** at most 10 sign-in attempts per IP per 15 minutes. On top of that, the account
   locks for 1 minute after 5 wrong passwords, doubling each time up to 1 hour. A wrong email and a
   wrong password get the same message and take the same time, so emails can't be guessed.
