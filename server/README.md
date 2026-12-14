@@ -72,30 +72,67 @@ Needs Node 20.12+ and PostgreSQL 13+.
 
    Open http://localhost:3000. Vite forwards `/api` to the server, so it stays same-origin.
 
-## Deploy
+## Deploy for free (Netlify + Render + Neon)
 
-One Node process serves both the built web app and the API from the same domain. That's what
-lets the login cookie be `SameSite=Strict` with no CORS at all.
+| Part | Where | Cost | Sleeps? |
+| --- | --- | --- | --- |
+| Web page | Netlify | free | No, it opens instantly |
+| API (`server/`) | Render | free | Yes, after 15 min without visits. Wakes in about a minute. |
+| Database | Neon | free | Naps after 5 min idle and wakes on the next query |
+| Backups | Google Drive (+ Cloudflare R2 if you like) | free | No |
 
-```bash
-VITE_USE_BACKEND=true npm run build            # in the repo root → dist/
-cd server && npm ci && npm run build && npm run migrate
-```
+**What you see when the API is asleep:** the page still opens straight away and you can keep
+working. A small "Connecting to the server…" line shows while Render wakes up. Then the sign-in
+appears (if needed) and everything syncs. There's no Render "starting" page, because the page
+itself comes from Netlify.
 
-Production `.env`:
+### 1. Neon (database)
 
-```
-NODE_ENV=production
-DATABASE_URL=postgres://marstapes_app:...@host:5432/marstapes
-MIGRATION_DATABASE_URL=postgres://marstapes_owner:...@host:5432/marstapes
-APP_ORIGIN=https://receipts.your-domain.in
-TRUST_PROXY=1
-STATIC_DIR=../dist
-```
+1. Create a project. Copy the connection string of the default owner role (`neondb_owner`).
+   That's `MIGRATION_DATABASE_URL`.
+2. Under **Roles**, add a role called `marstapes_app`. Copy its connection string. That's
+   `DATABASE_URL`. The server gives this role only the rights it needs, on every start.
 
-Start with `npm start`. It needs HTTPS in front of it (Render, Railway and Fly do this for you;
-with Nginx/Caddy terminate TLS there). Plain HTTP requests get redirected to HTTPS and HSTS is on.
-If the database is managed, turn on its at-rest encryption and automatic backups.
+### 2. Render (API)
+
+1. **New → Blueprint**, pick this repo. Render reads `render.yaml`.
+2. Fill in what it asks for:
+   - `DATABASE_URL` and `MIGRATION_DATABASE_URL` from Neon;
+   - `APP_ORIGIN`: your Netlify address, e.g. `https://marstapes.netlify.app`;
+   - the Google values, or leave them empty for now.
+3. Once it's live, note the address (e.g. `https://marstapes-api.onrender.com`).
+4. Open **Environment** and copy `BACKUP_ENCRYPTION_KEY` (Render generated it) into your password
+   manager. You'll need it to restore a backup.
+5. Open **Shell** and run `npm run create-owner` to make your login.
+
+### 3. Netlify (web page)
+
+1. In Site configuration → Environment variables, add `API_ORIGIN` = your Render address, with
+   no slash at the end.
+2. Deploy. `netlify.toml` builds the app and forwards `/api/*` to Render, so for the browser it's
+   all one site and the secure login cookie works.
+
+### 4. Backups
+
+Set up Google Drive using the steps under "Backups" below, put the three `GOOGLE_*` values into
+Render, then run `npm run backup` once in Render's Shell to check it works.
+
+### Good to know
+
+- **Brand-new browser:** if you save a receipt before the server has woken up, that browser
+  numbers it from 001 because it doesn't know the server's numbers yet. If the number is already
+  taken, the receipt stays on that device and you're asked to change the number. Easiest habit on a
+  new device: wait for "Saved to server" before saving the first receipt.
+- **Rate limiting:** Render sees Netlify's servers as the visitor, so the per-IP sign-in limit is
+  shared. The per-account lockout still applies, and someone who calls Render directly is limited
+  on their own IP.
+- **Want it to never sleep later?** Render's smallest paid instance ($7/month on their pricing
+  page) doesn't spin down. Change `plan: free` in `render.yaml`. Nothing else changes.
+
+### Alternative: one server for page + API
+
+Build the web app (`VITE_USE_BACKEND=true npm run build`) and set `STATIC_DIR=../dist`. The
+Express server then serves both from one address. That suits a paid always-on host, or your own VPS.
 
 ## Backups: more than one copy
 

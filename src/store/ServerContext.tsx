@@ -244,13 +244,24 @@ export function ServerProvider({ children }: { children: React.ReactNode }) {
 
   const checkSession = useCallback(() => {
     if (!BACKEND_ENABLED) return;
-    setAuthStatus('checking');
+    // Only show "checking" the first time; retries keep the current status so the UI doesn't flicker.
+    setAuthStatus(s => (s === 'unreachable' ? s : 'checking'));
     api.me()
       .then(r => { setEmail(r.user.email); setAuthStatus('signed_in'); })
       .catch(err => setAuthStatus(err instanceof ApiError && err.status === 401 ? 'signed_out' : 'unreachable'));
   }, []);
 
   useEffect(() => { checkSession(); }, [checkSession]);
+
+  // A free-plan server sleeps when idle and takes up to a minute to wake. Keep
+  // trying quietly in the background; the app stays usable meanwhile.
+  useEffect(() => {
+    if (authStatus !== 'unreachable') return;
+    const t = window.setTimeout(checkSession, 10_000);
+    const onOnline = () => checkSession();
+    window.addEventListener('online', onOnline);
+    return () => { window.clearTimeout(t); window.removeEventListener('online', onOnline); };
+  }, [authStatus, checkSession]);
 
   useEffect(() => {
     if (authStatus === 'signed_in' && !ready) void initialSync();

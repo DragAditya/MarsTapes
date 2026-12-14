@@ -31,6 +31,25 @@ try {
     }
   }
   if (!process.exitCode) console.log('migrations up to date');
+
+  // If APP_DB_ROLE is set, (re)apply the least-privilege grants for the role the
+  // app logs in as. Same SQL as sql/app-role-grants.sql; safe to run every deploy.
+  const role = process.env.APP_DB_ROLE;
+  if (role && !process.exitCode) {
+    if (!/^[a-z_][a-z0-9_]{0,62}$/.test(role)) throw new Error('APP_DB_ROLE must be a plain lowercase role name');
+    const grants = fs.readFileSync(path.resolve(import.meta.dirname, '..', 'sql', 'app-role-grants.sql'), 'utf8')
+      .replaceAll(':"app_role"', `"${role}"`);
+    await client.query('BEGIN');
+    try {
+      await client.query(grants);
+      await client.query('COMMIT');
+      console.log(`grants applied for ${role}`);
+    } catch (err) {
+      await client.query('ROLLBACK');
+      console.error(`grants failed: ${(err as Error).message}`);
+      process.exitCode = 1;
+    }
+  }
 } finally {
   await client.end();
 }

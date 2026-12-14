@@ -47,6 +47,8 @@ export const csrfGuard: RequestHandler = (req, res, next) => {
 
 /** In production behind a proxy, bounce plain HTTP to HTTPS. */
 export const forceHttps: RequestHandler = (req, res, next) => {
+  // The host's internal health check talks plain HTTP inside its network.
+  if (req.path === '/api/health') return next();
   if (config.isProd && !req.secure) {
     if (req.method === 'GET' || req.method === 'HEAD') {
       res.redirect(308, `https://${new URL(config.appOrigin).host}${req.originalUrl}`);

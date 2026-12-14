@@ -20,6 +20,9 @@ let debounceTimer: NodeJS.Timeout | undefined;
 let retryTimer: NodeJS.Timeout | undefined;
 let tickTimer: NodeJS.Timeout | undefined;
 let running: Promise<RunResult> | null = null;
+// Last successful upload per destination, kept in memory after the first read so the
+// 15-minute check doesn't query the database (which would keep Neon awake all day).
+let lastOkCache: Map<string, Date | null> | null = null;
 
 export interface RunResult {
   name: string;
@@ -51,6 +54,7 @@ async function sendTo(dest: Destination, name: string, data: Buffer): Promise<vo
   try {
     await dest.upload(name, data);
     await pool.query('UPDATE backup_runs SET finished_at = now(), ok = true WHERE id = $1', [runId]);
+    lastOkCache?.set(dest.id, new Date());
   } catch (err) {
     await pool.query('UPDATE backup_runs SET finished_at = now(), ok = false, error = $2 WHERE id = $1', [runId, shortError(err)]);
     throw err;
@@ -122,7 +126,8 @@ async function lastSuccesses(): Promise<Map<string, Date | null>> {
 async function backupIfDue() {
   if (running) return;
   const intervalMs = config.BACKUP_INTERVAL_HOURS * 3_600_000;
-  const last = await lastSuccesses();
+  lastOkCache ??= await lastSuccesses();
+  const last = lastOkCache;
   const overdue = [...last.values()].some(at => !at || Date.now() - at.getTime() > intervalMs);
   if (overdue) await runBackup('schedule').catch(() => { /* logged already */ });
 }

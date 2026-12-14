@@ -4,10 +4,10 @@ import { useApp } from '@/store/AppContext';
 import { useServer } from '@/store/ServerContext';
 import { ApiError } from '@/lib/api';
 
-/** Shown instead of the app while the server needs a sign-in (or can't be reached). */
+/** Shown instead of the app when the server says nobody is signed in. */
 export function LoginScreen() {
   const { state } = useApp();
-  const { authStatus, login, retryConnection, continueOffline } = useServer();
+  const { login, continueOffline } = useServer();
   const color = state.settings.general.primaryColor;
   const companyName = state.settings.company.name || 'Pro Receipt';
   const [email, setEmail] = useState('');
@@ -39,35 +39,6 @@ export function LoginScreen() {
       {body}
     </div>
   );
-
-  if (authStatus === 'checking') {
-    return shell(
-      <p className="text-sm text-gray-500 flex items-center gap-2 mt-2">
-        <Loader2 className="w-4 h-4 animate-spin" /> Connecting to your receipts server…
-      </p>,
-    );
-  }
-
-  if (authStatus === 'unreachable') {
-    return shell(
-      <div className="w-full max-w-xs text-center">
-        <p className="text-sm text-gray-500 mb-6 leading-relaxed">
-          Can&apos;t reach the server right now. You can keep working on this device. Receipts you save
-          will upload once you reconnect and sign in.
-        </p>
-        <button
-          onClick={retryConnection}
-          className="w-full h-11 text-sm font-medium text-white rounded-lg transition-opacity hover:opacity-90"
-          style={{ backgroundColor: color }}
-        >
-          Try again
-        </button>
-        <button onClick={continueOffline} className="w-full h-11 mt-2 text-sm font-medium text-gray-600 rounded-lg hover:bg-gray-100">
-          Work offline
-        </button>
-      </div>,
-    );
-  }
 
   return shell(
     <form onSubmit={submit} className="w-full max-w-xs mt-1" noValidate>

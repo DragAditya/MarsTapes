@@ -87,6 +87,7 @@ async function call<T>(method: string, path: string, body?: unknown): Promise<T>
         ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}),
       },
       body: body !== undefined ? JSON.stringify(body) : undefined,
+      signal: AbortSignal.timeout(30_000),
     });
   } catch {
     throw new ApiError(0, "Can't reach the server. Check your internet connection.");

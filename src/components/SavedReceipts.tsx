@@ -113,6 +113,14 @@ function SyncLine() {
   if (!server.enabled) {
     return <p className="text-xs text-gray-400 mt-3">Saved in this browser only. Use Settings → Data &amp; Backup to export a copy.</p>;
   }
+  if (server.authStatus === 'checking' || server.authStatus === 'unreachable') {
+    return (
+      <p className="text-xs text-gray-500 mt-3 flex items-center gap-1.5">
+        <span className="w-1.5 h-1.5 rounded-full bg-amber-500 inline-block animate-pulse" />
+        Connecting to the server… after a quiet spell this can take up to a minute. You can keep working; saves will sync.
+      </p>
+    );
+  }
   if (server.authStatus !== 'signed_in') {
     return (
       <p className="text-xs text-gray-400 mt-3 flex items-center gap-1.5">

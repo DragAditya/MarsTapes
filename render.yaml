@@ -1,0 +1,40 @@
+# Render Blueprint: the MarsTapes API on Render's free plan.
+# The web page itself is on Netlify (netlify.toml). Database: Neon (free).
+# New → Blueprint → pick this repo. Render asks for the values marked sync: false.
+services:
+  - type: web
+    name: marstapes-api
+    runtime: node
+    plan: free
+    rootDir: server
+    buildCommand: npm ci --include=dev && npm run build
+    # Free plan has no pre-deploy step, so migrations (and grants) run on start.
+    startCommand: npm run migrate && npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NODE_VERSION
+        value: "22"
+      - key: TRUST_PROXY
+        value: "1"
+      - key: APP_DB_ROLE
+        value: marstapes_app
+      # Your Netlify address, e.g. https://marstapes.netlify.app
+      - key: APP_ORIGIN
+        sync: false
+      # Neon: connection string for the marstapes_app role
+      - key: DATABASE_URL
+        sync: false
+      # Neon: connection string for the owner role (neondb_owner)
+      - key: MIGRATION_DATABASE_URL
+        sync: false
+      # Random 32-byte key made by Render. Copy it into your password manager!
+      - key: BACKUP_ENCRYPTION_KEY
+        generateValue: true
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: GOOGLE_CLIENT_SECRET
+        sync: false
+      - key: GOOGLE_REFRESH_TOKEN
+        sync: false

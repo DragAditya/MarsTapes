@@ -16,7 +16,9 @@ npm run dev        # http://localhost:3000
 
 **With the server** (`server/`). Every receipt, its edit history and its payments (received, how
 it was paid, balance due) are stored in PostgreSQL behind a login. Set `VITE_USE_BACKEND=true` in
-`.env.local` and follow [server/README.md](server/README.md).
+`.env.local` and follow [server/README.md](server/README.md). It can run for free: page on
+Netlify, API on Render, database on Neon, encrypted backups on Google Drive. The step-by-step guide
+is in that file.
 
 ## Stack
 

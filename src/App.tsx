@@ -20,7 +20,9 @@ function AppContent() {
   const { state, dispatch } = useApp();
   const { isMobile, currentReceipt } = state;
   const server = useServer();
-  const needsLogin = server.enabled && server.authStatus !== 'signed_in' && server.authStatus !== 'offline';
+  // Only a definite "not signed in" answer blocks the app. While the server is
+  // waking up or unreachable, the app keeps working on this device's copy.
+  const needsLogin = server.enabled && server.authStatus === 'signed_out';
   const captureRef = useRef<HTMLDivElement>(null);
 
   const handleDownloadPDF = useCallback(() => {

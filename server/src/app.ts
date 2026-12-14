@@ -59,7 +59,11 @@ export function createApp() {
   api.use(express.json({ limit: '200kb' }));
   api.use(csrfGuard);
 
-  api.get('/health', async (_req, res) => {
+  // Liveness for the host's health checks. Deliberately doesn't touch the
+  // database, so frequent pings don't keep a scale-to-zero database awake.
+  api.get('/health', (_req, res) => { res.json({ ok: true }); });
+  // Full check including the database, for when you want to know.
+  api.get('/health/db', async (_req, res) => {
     try { await pool.query('SELECT 1'); res.json({ ok: true }); }
     catch { res.status(503).json({ ok: false }); }
   });
